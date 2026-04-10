@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>投資策略複利模擬器</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            padding: 30px; 
+            max-width: 900px; 
+            margin: auto; 
+            background-color: #f9f9f9;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        h2 { text-align: center; color: #333; }
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+        label { font-weight: bold; margin-bottom: 5px; color: #555; }
+        input[type="number"] { 
+            padding: 8px; 
+            border: 1px solid #ccc; 
+            border-radius: 4px; 
+            font-size: 16px;
+        }
+        .summary { 
+            margin-top: 20px; 
+            padding: 15px; 
+            background: #eef2f5; 
+            border-left: 5px solid #0056b3;
+            border-radius: 4px; 
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+        .highlight-trade { color: #ff6384; font-weight: bold; }
+        .highlight-etf { color: #36a2eb; font-weight: bold; }
+        canvas { margin-top: 30px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>投資策略複利模擬器 (12個月)</h2>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>初始本金 (元):</label>
+            <input type="number" id="capital" value="50000" step="10000" onchange="updateChart()">
+        </div>
+        <div class="control-group">
+            <label>隔日沖平均單次淨報酬率 (%):</label>
+            <input type="number" id="tradeReturn" value="2.0" step="0.1" onchange="updateChart()" title="請輸入扣除手續費與偶爾虧損後的平均真實獲利">
+        </div>
+        <div class="control-group">
+            <label>每月隔日沖交易次數:</label>
+            <input type="number" id="tradesPerMonth" value="10" step="1" onchange="updateChart()">
+        </div>
+        <div class="control-group">
+            <label>0050 預期年報酬率 (%):</label>
+            <input type="number" id="etfReturn" value="10.0" step="1.0" onchange="updateChart()">
+        </div>
+    </div>
+
+    <div class="summary" id="summaryBox"></div>
+
+    <canvas id="myChart"></canvas>
+</div>
+
+<script>
+    let chartInstance = null;
+
+    // 核心計算邏輯
+    function calculateData() {
+        const capital = parseFloat(document.getElementById('capital').value);
+        const tradeReturn = parseFloat(document.getElementById('tradeReturn').value) / 100;
+        const tradesPerMonth = parseInt(document.getElementById('tradesPerMonth').value);
+        const etfReturn = parseFloat(document.getElementById('etfReturn').value) / 100;
+
+        let labels = [];
+        let dayTradeData = [];
+        let etfData = [];
+
+        for (let month = 0; month <= 12; month++) {
+            labels.push(`第 ${month} 個月`);
+            
+            // 隔日沖：以每月交易次數進行複利計算
+            let currentDayTrade = capital * Math.pow(1 + tradeReturn, tradesPerMonth * month);
+            dayTradeData.push(currentDayTrade);
+
+            // ETF：長線投資，這裡用年化報酬率按月平攤計算 (簡化版)
+            let currentETF = capital * (1 + etfReturn * (month / 12));
+            etfData.push(currentETF);
+        }
+
+        return { labels, dayTradeData, etfData, capital };
+    }
+
+    // 介面更新與繪圖邏輯
+    function updateChart() {
+        const data = calculateData();
+        
+        const finalDayTrade = Math.round(data.dayTradeData[12]);
+        const finalETF = Math.round(data.etfData[12]);
+        
+        // 更新摘要面板
+        document.getElementById('summaryBox').innerHTML = `
+            <strong>一年後 (12個月) 結算：</strong><br>
+            <span class="highlight-trade">隔日沖策略： $${finalDayTrade.toLocaleString()}</span> <br>
+            <span class="highlight-etf">0050 策略： $${finalETF.toLocaleString()}</span>
+        `;
+
+        const ctx = document.getElementById('myChart').getContext('2d');
+
+        // 避免圖表重疊，重新繪製前先銷毀舊實例
+        if (chartInstance) {
+            chartInstance.destroy();
+        }
+
+        // 繪製新圖表
+        chartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: data.labels,
+                datasets: [
+                    {
+                        label: '隔日沖 (高頻複利)',
+                        data: data.dayTradeData,
+                        borderColor: '#ff6384',
+                        backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: true
+                    },
+                    {
+                        label: '0050 (長期持有)',
+                        data: data.etfData,
+                        borderColor: '#36a2eb',
+                        backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: '總資產 (新台幣)' },
+                        ticks: {
+                            callback: function(value) {
+                                return '$' + value.toLocaleString();
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // 網頁載入後馬上初始化圖表
+    window.onload = updateChart;
+</script>
+</body>
+</html>
