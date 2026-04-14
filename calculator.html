@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>股票攤平計算機</title>
+  <style>
+    body {
+      font-family: "Segoe UI", "Microsoft JhengHei", sans-serif;
+      background-color: #f3f4f6;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .calculator {
+      background-color: #ffffff;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      width: 100%;
+      max-width: 400px;
+      box-sizing: border-box;
+    }
+    h2 {
+      text-align: center;
+      color: #333;
+      margin-top: 0;
+      margin-bottom: 24px;
+    }
+    .input-group {
+      margin-bottom: 16px;
+    }
+    .input-group label {
+      display: block;
+      font-size: 14px;
+      color: #555;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+    .input-group input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 16px;
+      box-sizing: border-box;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .input-group input:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid #eee;
+      margin: 24px 0;
+    }
+    .results {
+      background-color: #eff6ff;
+      padding: 20px;
+      border-radius: 8px;
+    }
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .result-row:last-child {
+      margin-bottom: 0;
+    }
+    .result-label {
+      color: #4b5563;
+      font-weight: bold;
+    }
+    .result-value {
+      font-size: 18px;
+      font-weight: bold;
+      color: #1f2937;
+    }
+    .highlight {
+      color: #2563eb;
+      font-size: 22px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="calculator">
+    <h2>股票攤平計算機</h2>
+
+    <div class="input-group">
+      <label for="currentPrice">目前均價</label>
+      <input type="number" id="currentPrice" value="100" min="0" step="any">
+    </div>
+    <div class="input-group">
+      <label for="currentShares">目前庫存股數 (股)</label>
+      <input type="number" id="currentShares" value="1000" min="0">
+    </div>
+    <div class="input-group">
+      <label for="newPrice">加碼買進價格</label>
+      <input type="number" id="newPrice" value="90" min="0" step="any">
+    </div>
+    <div class="input-group">
+      <label for="newShares">加碼買進股數 (股)</label>
+      <input type="number" id="newShares" value="1000" min="0">
+    </div>
+
+    <hr>
+
+    <div class="results">
+      <div class="result-row">
+        <span class="result-label">攤平後均價</span>
+        <span class="result-value highlight" id="newAverage">0.00</span>
+      </div>
+      <div class="result-row">
+        <span class="result-label">總投入成本</span>
+        <span class="result-value" id="totalCost">0</span>
+      </div>
+      <div class="result-row">
+        <span class="result-label">總持有股數</span>
+        <span class="result-value" id="totalShares">0</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 取得所有 DOM 元素
+    const currentPriceInput = document.getElementById('currentPrice');
+    const currentSharesInput = document.getElementById('currentShares');
+    const newPriceInput = document.getElementById('newPrice');
+    const newSharesInput = document.getElementById('newShares');
+    
+    const newAverageDisplay = document.getElementById('newAverage');
+    const totalCostDisplay = document.getElementById('totalCost');
+    const totalSharesDisplay = document.getElementById('totalShares');
+
+    // 核心計算函數
+    function calculateAverage() {
+      // 取得輸入值並轉換為數字，若為空或無效則視為 0
+      const p1 = parseFloat(currentPriceInput.value) || 0;
+      const s1 = parseFloat(currentSharesInput.value) || 0;
+      const p2 = parseFloat(newPriceInput.value) || 0;
+      const s2 = parseFloat(newSharesInput.value) || 0;
+
+      // 計算總成本與總股數
+      const totalCost = (p1 * s1) + (p2 * s2);
+      const totalShares = s1 + s2;
+      
+      // 避免除以 0 的錯誤
+      const newAverage = totalShares > 0 ? (totalCost / totalShares) : 0;
+
+      // 更新畫面顯示 (使用 toLocaleString 加入千位分號)
+      newAverageDisplay.textContent = newAverage.toFixed(2);
+      totalCostDisplay.textContent = totalCost.toLocaleString('zh-TW', { maximumFractionDigits: 0 });
+      totalSharesDisplay.textContent = totalShares.toLocaleString('zh-TW');
+    }
+
+    // 綁定 input 事件：只要有任何輸入變更，就立刻重新計算
+    const inputs = [currentPriceInput, currentSharesInput, newPriceInput, newSharesInput];
+    inputs.forEach(input => {
+      input.addEventListener('input', calculateAverage);
+    });
+
+    // 網頁載入時先執行一次計算，讓預設值能正確顯示在結果區
+    calculateAverage();
+  </script>
+
+</body>
+</html>
